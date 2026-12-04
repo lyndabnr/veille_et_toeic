@@ -2,7 +2,7 @@
 """
 cyber_watch.py
 
-Veille cybersecurite vers Telegram, quasi temps reel.
+Veille cybersecurite et intelligence artificielle vers Telegram, quasi temps reel.
 
 Chaque execution (toutes les ~20 minutes via GitHub Actions) :
   1. interroge les flux RSS/Atom et le catalogue CISA KEV ;
@@ -60,7 +60,9 @@ CAT_OFFICIAL = "Alertes et avis officiels"
 CAT_CTI = "Menaces et CTI"
 CAT_OFFENSIVE = "Sécurité offensive et recherche"
 CAT_REG = "Réglementation et conformité"
-CATEGORY_ORDER = [CAT_OFFICIAL, CAT_NEWS, CAT_CTI, CAT_OFFENSIVE, CAT_REG]
+CAT_AI_LABS = "IA : annonces des éditeurs et recherche"
+CAT_AI_NEWS = "IA : actualité et analyses"
+CATEGORY_ORDER = [CAT_OFFICIAL, CAT_NEWS, CAT_CTI, CAT_OFFENSIVE, CAT_REG, CAT_AI_LABS, CAT_AI_NEWS]
 
 # (nom, url, langue, categorie, niveau) ; niveau "alert" = chaque nouvel element est une alerte
 SOURCES = [
@@ -102,6 +104,28 @@ SOURCES = [
     ("CERT-FR Actualités", "https://cert.cyber.gouv.fr/actualite/feed/", "fr", CAT_REG, "news"),
     ("CNIL", "https://www.cnil.fr/fr/rss.xml", "fr", CAT_REG, "news"),
     ("LINC CNIL", "https://linc.cnil.fr/rss.xml", "fr", CAT_REG, "news"),
+    # IA : annonces des editeurs et recherche
+    ("OpenAI", "https://openai.com/news/rss.xml", "en", CAT_AI_LABS, "news"),
+    # Pas de flux officiel chez Anthropic : flux communautaire genere depuis anthropic.com/news
+    ("Anthropic", "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_news.xml", "en", CAT_AI_LABS, "news"),
+    ("Google DeepMind", "https://deepmind.google/blog/rss.xml", "en", CAT_AI_LABS, "news"),
+    ("Google AI", "https://blog.google/technology/ai/rss/", "en", CAT_AI_LABS, "news"),
+    ("Google Research", "https://research.google/blog/rss/", "en", CAT_AI_LABS, "news"),
+    ("Mistral AI", "https://mistral.ai/rss.xml", "en", CAT_AI_LABS, "news"),
+    ("Hugging Face", "https://huggingface.co/blog/feed.xml", "en", CAT_AI_LABS, "news"),
+    ("BAIR Berkeley", "https://bair.berkeley.edu/blog/feed.xml", "en", CAT_AI_LABS, "news"),
+    # IA : actualite et analyses
+    ("TechCrunch IA", "https://techcrunch.com/category/artificial-intelligence/feed/", "en", CAT_AI_NEWS, "news"),
+    ("The Verge IA", "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", "en", CAT_AI_NEWS, "news"),
+    ("Ars Technica IA", "https://arstechnica.com/ai/feed/", "en", CAT_AI_NEWS, "news"),
+    ("MIT Technology Review IA", "https://www.technologyreview.com/topic/artificial-intelligence/feed", "en", CAT_AI_NEWS, "news"),
+    ("The Decoder", "https://the-decoder.com/feed/", "en", CAT_AI_NEWS, "news"),
+    ("MarkTechPost", "https://www.marktechpost.com/feed/", "en", CAT_AI_NEWS, "news"),
+    ("Simon Willison", "https://simonwillison.net/atom/everything/", "en", CAT_AI_NEWS, "news"),
+    ("Import AI", "https://importai.substack.com/feed", "en", CAT_AI_NEWS, "news"),
+    ("OWASP GenAI Security", "https://genai.owasp.org/feed/", "en", CAT_AI_NEWS, "news"),
+    ("LMI Intelligence artificielle", "https://www.lemondeinformatique.fr/flux-rss/thematique/intelligence-artificielle/rss.xml", "fr", CAT_AI_NEWS, "news"),
+    ("ActuIA", "https://www.actuia.com/feed/", "fr", CAT_AI_NEWS, "news"),
 ]
 
 # Signaux critiques detectes dans le titre et le resume
@@ -120,6 +144,17 @@ TITLE_RE = re.compile(
 )
 NEGATION_RE = re.compile(
     r"no evidence|not (been )?(actively )?exploited|no (known )?exploitation|aucune? (preuve|exploitation)|pas (été )?exploité",
+    re.IGNORECASE,
+)
+# Annonce d'un editeur d'IA : verbe de lancement + objet technique, dans le titre uniquement
+AI_RELEASE_RE = re.compile(
+    r"\b(introducing|introduces|launch(es|ed|ing)?|announc(es|ed|ing)|releas(es|ed|ing)|unveil(s|ed|ing)?|"
+    r"presents|welcome|lance|dévoile|présente)\b",
+    re.IGNORECASE,
+)
+AI_OBJECT_RE = re.compile(
+    r"\b(model|models|modèle|modèles|gpt[- ]?\w*|claude|gemini|gemma|llama|mistral|mixtral|magistral|devstral|"
+    r"codestral|qwen|deepseek|grok|sora|opus|sonnet|haiku|agents?|api|sdk|open[- ]weights?|reasoning)\b",
     re.IGNORECASE,
 )
 PROMO_RE = re.compile(
@@ -336,6 +371,9 @@ def classify(item):
         return True, item["reason"]
     if item["tier"] == "alert":
         return True, "Alerte officielle"
+    if (item["category"] == CAT_AI_LABS and AI_RELEASE_RE.search(item["title"])
+            and AI_OBJECT_RE.search(item["title"])):
+        return True, "Nouveauté IA : annonce d'un éditeur"
     haystack = item["title"] + " " + item["summary"]
     if NEGATION_RE.search(haystack):
         return False, ""
@@ -427,7 +465,8 @@ class Sender:
 
 def format_alert(item, reason):
     title, summary = localize(item, with_summary=True)
-    lines = ["<b>ALERTE | %s</b>" % esc(reason),
+    label = reason if reason.startswith("Nouveauté IA") else "ALERTE | " + reason
+    lines = ["<b>%s</b>" % esc(label),
              '<a href="%s">%s</a>' % (html.escape(item["link"], quote=True), esc(title))]
     if summary:
         lines.append(esc(truncate(summary, 280)))
@@ -442,7 +481,7 @@ def build_digest(items):
     for item in items:
         by_cat.setdefault(item["category"], []).append(item)
     total = len(items)
-    header = "<b>Veille cyber | %d nouveauté%s</b>" % (total, "s" if total > 1 else "")
+    header = "<b>Veille cyber et IA | %d nouveauté%s</b>" % (total, "s" if total > 1 else "")
     messages, current, current_items = [], [header], []
     size = len(header)
     for category in CATEGORY_ORDER + [c for c in by_cat if c not in CATEGORY_ORDER]:
@@ -530,6 +569,8 @@ def main():
 
     # 1. Collecte
     collected, failures = [], []
+    # Sources jamais vues dans l'etat : leur contenu existant est amorce sans envoi (pas d'inondation)
+    new_sources = {s[0] for s in SOURCES if s[0] not in state["health"]} if not first_run else set()
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         results = list(pool.map(fetch_source, SOURCES))
     for source, items, error in results:
@@ -574,7 +615,12 @@ def main():
             seen[key] = stamp
 
     alerts, digest = [], []
+    seeded = {}
     for item in fresh:
+        if item["source"] in new_sources:
+            mark(item)
+            seeded[item["source"]] = seeded.get(item["source"], 0) + 1
+            continue
         if is_promo(item):
             mark(item)  # contenu promotionnel : ignoré définitivement
             continue
@@ -587,14 +633,22 @@ def main():
         recent = [(it, r) for it, r in alerts if (it["date"] or now) >= window][:5]
         for item in [a[0] for a in alerts] + digest:
             mark(item)
-        intro = ("<b>Veille cyber activée</b>\n%d sources surveillées, contrôle toutes les 20 minutes environ.\n"
-                 "Les alertes (CERT-FR, CISA KEV, zero-day, exploitation active) arrivent immédiatement, "
+        intro = ("<b>Veille cyber et IA activée</b>\n%d sources surveillées, contrôle toutes les 20 minutes environ.\n"
+                 "Les alertes (CERT-FR, CISA KEV, zero-day, exploitation active, annonces de modèles IA) arrivent immédiatement, "
                  "le reste est regroupé par catégorie." % (len(SOURCES) + 1))
         sender.send(intro)
         for item, reason in sorted(recent, key=lambda p: p[0]["date"] or now):
             sender.send(format_alert(item, reason))
         save_state(state_path, state, now)
         return 0
+
+    # 3 bis. Annonce des nouvelles sources
+    announced = [s[0] for s in SOURCES if s[0] in new_sources and state["health"][s[0]]["fails"] == 0]
+    if announced:
+        sender.send("<b>Nouvelles sources activées</b>\n%d source%s ajoutée%s à la veille : %s.\n"
+                    "Les nouveautés arrivent à partir de maintenant." % (
+                        len(announced), "s" if len(announced) > 1 else "", "s" if len(announced) > 1 else "",
+                        esc(", ".join(announced))))
 
     # 4. Alertes immediates
     alerts.sort(key=lambda p: p[0]["date"] or now)
