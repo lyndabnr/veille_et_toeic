@@ -21,6 +21,14 @@ Les articles en anglais sont traduits en français (titre, et résumé pour les 
 - les articles qui signalent un zero-day, une exploitation active, un correctif d'urgence, une faille critique ou une attaque sur la chaîne d'approvisionnement ;
 - les annonces des éditeurs d'IA (nouveau modèle, API, agent, SDK), y compris les annonces d'outils comme Claude Code, Ollama ou Cursor : le titre contient un verbe de lancement (introducing, launching, releasing, welcome...) et un objet technique (modèle, GPT, Claude, Gemini, Mistral, Qwen, API...). Ces alertes sont étiquetées « Nouveauté IA ».
 
+### Nouveaux modèles et nouvelles fonctionnalités
+
+Trois mécanismes complètent les flux RSS pour ne rien rater :
+
+- **Catalogue OpenRouter** : chaque nouveau modèle (tous éditeurs confondus, apparu depuis moins de 5 jours) déclenche une alerte « Nouveauté IA : nouveau modèle disponible », avec la description et la taille de contexte. Les alias et variantes `:free` sont ignorés.
+- **Hugging Face Hub** : chaque nouveau modèle de base publié par Meta, Mistral, Qwen, DeepSeek, Google, OpenAI, Moonshot, Z.ai, MiniMax, Cohere, IBM, Ai2 ou Black Forest Labs déclenche une alerte « nouveau modèle open weights ». Les quantifications (GGUF, AWQ, FP8, MLX...) sont écartées.
+- **Notes de version des produits** : les pages de notes de version de ChatGPT, Claude (application et API) et Gemini n'ont pas de flux. Elles sont lues par titres de section, chaque nouvelle entrée déclenche une alerte « nouvelle fonctionnalité ».
+
 ### Sources
 
 | Catégorie | Sources |
@@ -31,7 +39,7 @@ Les articles en anglais sont traduits en français (titre, et résumé pour les 
 | Sécurité offensive et recherche | PortSwigger Research, Google Project Zero |
 | Réglementation et conformité | ANSSI, CERT-FR actualités, CNIL, LINC CNIL, EU AI Act |
 | IA : annonces des éditeurs et recherche | OpenAI, Anthropic (actualités, recherche), Google DeepMind, Google AI, Google Research, Mistral AI, xAI, Meta AI, Cohere, Perplexity, Microsoft AI, Microsoft Research, Apple Machine Learning, Amazon Science, AWS Machine Learning, Hugging Face, BAIR Berkeley |
-| IA : outils et développement | Claude Blog, Anthropic Engineering, Ollama, Cursor, GitHub Blog IA |
+| IA : outils et développement | Claude Blog, Anthropic Engineering, Ollama, Cursor, GitHub Blog IA, Google Gemini (produit), Google Developers IA, Gemini Cloud, notes de version ChatGPT, Claude (application et API) et Gemini (application) |
 | IA : actualité et analyses | TechCrunch, The Verge, Ars Technica, Wired, MIT Technology Review, The Decoder, MarkTechPost, Simon Willison, Import AI, Latent Space, Interconnects, Last Week in AI, AI Snake Oil, Zvi Mowshowitz, Ahead of AI, Lil'Log, The Batch, Hacker News (filtré IA, 150 points minimum), LMI, ActuIA, Le Big Data, Next, Korben, Siècle Digital, Numerama |
 | IA : sécurité et risques | Anthropic Red Team, UK AI Security Institute, FAR.AI, OWASP GenAI Security, Embrace The Red, Trail of Bits, Wiz Research, arXiv cs.CR |
 

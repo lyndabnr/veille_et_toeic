@@ -134,6 +134,14 @@ SOURCES = [
     ("Ollama", "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_ollama.xml", "en", CAT_AI_TOOLS, "news"),
     ("Cursor", "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_cursor.xml", "en", CAT_AI_TOOLS, "news"),
     ("GitHub Blog IA", "https://github.blog/ai-and-ml/feed/", "en", CAT_AI_TOOLS, "news"),
+    ("Google Gemini (produit)", "https://blog.google/products/gemini/rss/", "en", CAT_AI_TOOLS, "news"),
+    ("Google Developers IA", "https://developers.googleblog.com/feeds/posts/default", "en", CAT_AI_TOOLS, "news"),
+    ("Gemini Cloud notes de version", "https://cloud.google.com/feeds/gemini-release-notes.xml", "en", CAT_AI_TOOLS, "news"),
+    # Notes de version des produits (pages sans flux : lues par titres de section). Chaque nouvelle entree est une alerte.
+    ("ChatGPT notes de version", "https://help.openai.com/en/articles/6825453-chatgpt-release-notes", "en", CAT_AI_TOOLS, "alert"),
+    ("Claude notes de version", "https://support.claude.com/en/articles/12138966-release-notes", "en", CAT_AI_TOOLS, "alert"),
+    ("Claude API notes de version", "https://docs.claude.com/en/release-notes/overview", "en", CAT_AI_TOOLS, "alert"),
+    ("Gemini notes de version", "https://gemini.google/release-notes/", "en", CAT_AI_TOOLS, "alert"),
     # IA : securite et risques
     ("Anthropic Red Team", "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_red.xml", "en", CAT_AI_SEC, "news"),
     ("UK AI Security Institute", "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_aisi.xml", "en", CAT_AI_SEC, "news"),
@@ -171,6 +179,32 @@ SOURCES = [
     ("LMI Intelligence artificielle", "https://www.lemondeinformatique.fr/flux-rss/thematique/intelligence-artificielle/rss.xml", "fr", CAT_AI_NEWS, "news"),
     ("ActuIA", "https://www.actuia.com/feed/", "fr", CAT_AI_NEWS, "news"),
 ]
+
+# Pages de notes de version sans flux : nom -> (mode, prefixe de titre)
+#   "headings" : chaque titre de section est une nouveaute ; "dated" : chaque titre est une date, le texte qui suit est le contenu
+HTML_PAGES = {
+    "ChatGPT notes de version": ("headings", ""),
+    "Claude notes de version": ("headings", ""),
+    "Claude API notes de version": ("dated", "Notes de version de l'API Claude : "),
+    "Gemini notes de version": ("headings", ""),
+}
+SOURCE_REASONS = {
+    "ChatGPT notes de version": "Nouveauté IA : nouvelle fonctionnalité ChatGPT",
+    "Claude notes de version": "Nouveauté IA : nouvelle fonctionnalité Claude",
+    "Claude API notes de version": "Nouveauté IA : nouveauté de l'API Claude",
+    "Gemini notes de version": "Nouveauté IA : nouvelle fonctionnalité Gemini",
+}
+MODEL_MAX_AGE_DAYS = 5
+HF_MAX_AGE_DAYS = 3
+OPENROUTER_URL = "https://openrouter.ai/api/v1/models"
+# Organisations dont chaque nouveau modele de base (hors quantifications) est signale
+HF_ORGS = ["meta-llama", "mistralai", "Qwen", "deepseek-ai", "google", "openai", "moonshotai", "zai-org",
+           "MiniMaxAI", "CohereLabs", "ibm-granite", "allenai", "black-forest-labs"]
+HF_VARIANT_RE = re.compile(r"gguf|awq|gptq|fp8|fp4|nvfp4|int4|int8|bnb|mlx|quantized|[-_]4bit|[-_]8bit|eagle|draft|onnx|"
+                           r"tflite|litert", re.IGNORECASE)
+DATE_HEAD_RE = re.compile(r"^(\d{4}[./-]\d{2}[./-]\d{2}|[A-Z][a-z]+ \d{1,2}, \d{4})$")
+SKIP_HEAD_RE = re.compile(r"related|helpful|feedback|table of contents|contents|search|cookie|sign up|subscribe",
+                          re.IGNORECASE)
 
 # Sources generalistes : on ne garde que les elements qui parlent d'IA (titre + resume)
 _FR_AI = (r"\b(IA|intelligence artificielle|LLM|OpenAI|ChatGPT|Anthropic|Claude|Gemini|Mistral|Qwen|DeepSeek|"
@@ -376,10 +410,48 @@ def parse_feed(data):
     return entries
 
 
+def _heading_date(text):
+    for fmt in ("%Y.%m.%d", "%Y-%m-%d", "%Y/%m/%d", "%B %d, %Y"):
+        try:
+            return datetime.strptime(text, fmt).replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+    return None
+
+
+def parse_page_sections(data, url, mode, prefix):
+    """Notes de version publiees en HTML : un element par titre de section (h2/h3)."""
+    text = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", data.decode("utf-8", "replace"))
+    parts = re.split(r"(?is)<h([23])\b[^>]*>(.*?)</h\1>", text)
+    entries = []
+    for i in range(1, len(parts) - 2, 3):
+        heading = clean_text(parts[i + 1])
+        body = clean_text(parts[i + 2])
+        if not heading or len(heading) > 200 or SKIP_HEAD_RE.search(heading):
+            continue
+        is_date = bool(DATE_HEAD_RE.match(heading))
+        if (mode == "dated") != is_date:
+            continue
+        anchor = re.sub(r"\W+", "-", heading.lower()).strip("-")
+        entries.append({
+            "title": (prefix + heading) if mode == "dated" else heading,
+            "link": "%s#%s" % (url, anchor) if mode == "dated" else url,
+            "summary": truncate(body, 500), "date": _heading_date(heading) if is_date else None,
+            "uid": "page:%s:%s" % (url, sha(heading)),
+        })
+        if len(entries) >= 12:
+            break
+    return entries
+
+
 def fetch_source(source):
     name, url, lang, category, tier = source
     try:
-        entries = parse_feed(http_get(url))
+        if name in HTML_PAGES:
+            mode, prefix = HTML_PAGES[name]
+            entries = parse_page_sections(http_get(url, max_bytes=3_000_000), url, mode, prefix)
+        else:
+            entries = parse_feed(http_get(url))
     except Exception as exc:  # noqa: BLE001
         return source, None, str(exc)[:120]
     items = []
@@ -390,7 +462,7 @@ def fetch_source(source):
         items.append({
             "title": entry["title"], "link": entry["link"], "summary": entry["summary"],
             "date": entry["date"], "source": name, "category": category, "lang": lang,
-            "tier": tier, "kind": "rss",
+            "tier": tier, "kind": "rss", **({"uid": entry["uid"]} if entry.get("uid") else {}),
         })
     return source, items, ""
 
@@ -426,6 +498,78 @@ def fetch_kev(now):
     return items, ""
 
 
+def fetch_openrouter(now):
+    """Nouveaux modeles apparus dans le catalogue OpenRouter (tous editeurs confondus)."""
+    try:
+        data = json.loads(http_get(OPENROUTER_URL, timeout=30).decode("utf-8")).get("data", [])
+    except Exception as exc:  # noqa: BLE001
+        return None, str(exc)[:120]
+    items = []
+    limit = (now - timedelta(days=MODEL_MAX_AGE_DAYS)).timestamp()
+    for model in data:
+        model_id = model.get("id", "")
+        if not model_id or model_id.startswith("~") or ":" in model_id:
+            continue  # alias mobiles et variantes (:free, :thinking...)
+        created = model.get("created") or 0
+        if created < limit:
+            continue
+        ctx = model.get("context_length")
+        summary = clean_text(model.get("description", ""))
+        if ctx:
+            summary += " Contexte : %s tokens." % format(int(ctx), ",").replace(",", " ")
+        items.append({
+            "title": "New model available: %s" % model.get("name", model_id),
+            "link": "https://openrouter.ai/" + model_id,
+            "summary": summary, "date": datetime.fromtimestamp(created, timezone.utc),
+            "source": "OpenRouter", "category": CAT_AI_LABS, "lang": "en", "tier": "alert", "kind": "api",
+            "uid": "or:" + (model.get("canonical_slug") or model_id),
+            "reason": "Nouveauté IA : nouveau modèle disponible",
+        })
+    return items, ""
+
+
+def fetch_hf_models(now):
+    """Nouveaux modeles de base publies par les principaux laboratoires sur Hugging Face."""
+    def one(org):
+        url = ("https://huggingface.co/api/models?author=%s&sort=createdAt&direction=-1&limit=15"
+               % urllib.parse.quote(org))
+        return json.loads(http_get(url, timeout=20, retries=2).decode("utf-8"))
+    items, errors = [], 0
+    limit = now - timedelta(days=HF_MAX_AGE_DAYS)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        futures = {pool.submit(one, org): org for org in HF_ORGS}
+        for future in concurrent.futures.as_completed(futures):
+            try:
+                models = future.result()
+            except Exception:  # noqa: BLE001
+                errors += 1
+                continue
+            for model in models:
+                model_id = model.get("id", "")
+                created = parse_date(model.get("createdAt", ""))
+                tags = model.get("tags", [])
+                if (not model_id or created is None or created < limit or model.get("private")
+                        or HF_VARIANT_RE.search(model_id) or any(t.startswith("base_model:quantized") for t in tags)):
+                    continue
+                licence = next((t.split(":", 1)[1] for t in tags if t.startswith("license:")), "")
+                bits = [model.get("pipeline_tag", ""), model.get("library_name", ""), licence and "licence " + licence]
+                items.append({
+                    "title": "New open-weights model: %s" % model_id,
+                    "link": "https://huggingface.co/" + model_id,
+                    "summary": " | ".join(b for b in bits if b), "date": created,
+                    "source": "Hugging Face Hub", "category": CAT_AI_LABS, "lang": "en", "tier": "alert",
+                    "kind": "api", "uid": "hf:" + model_id,
+                    "reason": "Nouveauté IA : nouveau modèle open weights",
+                })
+    if errors == len(HF_ORGS):
+        return None, "toutes les requêtes ont échoué"
+    return items, ""
+
+
+# Sources interrogees par API (nom d'etat, fonction)
+API_FETCHERS = [("CISA KEV", fetch_kev), ("OpenRouter", fetch_openrouter), ("Hugging Face Hub", fetch_hf_models)]
+
+
 # ---------------------------------------------------------------------------
 # Classification
 # ---------------------------------------------------------------------------
@@ -435,7 +579,7 @@ def classify(item):
     if item.get("reason"):
         return True, item["reason"]
     if item["tier"] == "alert":
-        return True, "Alerte officielle"
+        return True, SOURCE_REASONS.get(item["source"], "Alerte officielle")
     if (item["category"] in AI_ALERT_CATEGORIES and AI_RELEASE_RE.search(item["title"])
             and AI_OBJECT_RE.search(item["title"])):
         return True, "Nouveauté IA : annonce d'un éditeur"
@@ -635,7 +779,8 @@ def main():
     # 1. Collecte
     collected, failures = [], []
     # Sources jamais vues dans l'etat : leur contenu existant est amorce sans envoi (pas d'inondation)
-    new_sources = {s[0] for s in SOURCES if s[0] not in state["health"]} if not first_run else set()
+    new_sources = ({n for n in [s[0] for s in SOURCES] + [a[0] for a in API_FETCHERS] if n not in state["health"]}
+                   if not first_run else set())
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         results = list(pool.map(fetch_source, SOURCES))
     for source, items, error in results:
@@ -648,14 +793,15 @@ def main():
         else:
             health["fails"], health["alerted"] = 0, False
             collected.extend(items)
-    kev_items, kev_error = fetch_kev(now)
-    kev_health = state["health"].setdefault("CISA KEV", {"fails": 0, "alerted": False})
-    if kev_items is None:
-        kev_health["fails"] += 1
-        log("[-] CISA KEV : %s" % kev_error)
-    else:
-        kev_health["fails"], kev_health["alerted"] = 0, False
-        collected.extend(kev_items)
+    for api_name, fetcher in API_FETCHERS:
+        api_items, api_error = fetcher(now)
+        api_health = state["health"].setdefault(api_name, {"fails": 0, "alerted": False})
+        if api_items is None:
+            api_health["fails"] += 1
+            log("[-] %s : %s" % (api_name, api_error))
+        else:
+            api_health["fails"], api_health["alerted"] = 0, False
+            collected.extend(api_items)
     log("[*] %d éléments récupérés, %d source(s) en échec." % (len(collected), len(failures)))
 
     # 2. Filtrage : age, doublons, nouveautes
@@ -708,7 +854,8 @@ def main():
         return 0
 
     # 3 bis. Annonce des nouvelles sources
-    announced = [s[0] for s in SOURCES if s[0] in new_sources and state["health"][s[0]]["fails"] == 0]
+    announced = [n for n in [s[0] for s in SOURCES] + [a[0] for a in API_FETCHERS]
+                 if n in new_sources and state["health"][n]["fails"] == 0]
     if announced:
         sender.send("<b>Nouvelles sources activées</b>\n%d source%s ajoutée%s à la veille : %s.\n"
                     "Les nouveautés arrivent à partir de maintenant." % (
