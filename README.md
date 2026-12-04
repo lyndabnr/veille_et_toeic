@@ -6,7 +6,7 @@ Un bot qui surveille les sources de référence en cybersécurité et en intelli
 
 Le workflow s'exécute toutes les 20 minutes environ. À chaque passage, `cyber_watch.py` :
 
-1. interroge une cinquantaine de flux RSS/Atom et le catalogue CISA KEV ;
+1. interroge une centaine de flux RSS/Atom et le catalogue CISA KEV ;
 2. écarte ce qui a déjà été envoyé (dédoublonnage par URL et par titre) ;
 3. envoie immédiatement les **alertes** ;
 4. envoie les autres nouveautés regroupées par catégorie ;
@@ -19,7 +19,7 @@ Les articles en anglais sont traduits en français (titre, et résumé pour les 
 - toute nouvelle alerte du CERT-FR ;
 - toute nouvelle entrée du catalogue CISA KEV (vulnérabilité dont l'exploitation active est confirmée), avec l'échéance de correction et la mention d'un usage par des ransomwares le cas échéant ;
 - les articles qui signalent un zero-day, une exploitation active, un correctif d'urgence, une faille critique ou une attaque sur la chaîne d'approvisionnement ;
-- les annonces des éditeurs d'IA (nouveau modèle, API, agent, SDK) : le titre contient un verbe de lancement (introducing, launching, releasing, welcome...) et un objet technique (modèle, GPT, Claude, Gemini, Mistral, Qwen, API...). Ces alertes sont étiquetées « Nouveauté IA ».
+- les annonces des éditeurs d'IA (nouveau modèle, API, agent, SDK), y compris les annonces d'outils comme Claude Code, Ollama ou Cursor : le titre contient un verbe de lancement (introducing, launching, releasing, welcome...) et un objet technique (modèle, GPT, Claude, Gemini, Mistral, Qwen, API...). Ces alertes sont étiquetées « Nouveauté IA ».
 
 ### Sources
 
@@ -29,11 +29,13 @@ Les articles en anglais sont traduits en français (titre, et résumé pour les 
 | Cybersécurité | The Hacker News, BleepingComputer, SecurityWeek, The Record, Krebs on Security, Dark Reading, Help Net Security, Schneier, ZATAZ, LMI, Numerama, Global Security Mag |
 | Menaces et CTI | CERT-FR CTI, SANS ISC, Unit 42, Cisco Talos, ESET, Microsoft Security, Sekoia, Check Point Research, Securelist, Malwarebytes, Rapid7 |
 | Sécurité offensive et recherche | PortSwigger Research, Google Project Zero |
-| Réglementation et conformité | ANSSI, CERT-FR actualités, CNIL, LINC CNIL |
-| IA : annonces des éditeurs et recherche | OpenAI, Anthropic (flux communautaire), Google DeepMind, Google AI, Google Research, Mistral AI, Hugging Face, BAIR Berkeley |
-| IA : actualité et analyses | TechCrunch IA, The Verge IA, Ars Technica IA, MIT Technology Review IA, The Decoder, MarkTechPost, Simon Willison, Import AI, OWASP GenAI Security, LMI Intelligence artificielle, ActuIA |
+| Réglementation et conformité | ANSSI, CERT-FR actualités, CNIL, LINC CNIL, EU AI Act |
+| IA : annonces des éditeurs et recherche | OpenAI, Anthropic (actualités, recherche), Google DeepMind, Google AI, Google Research, Mistral AI, xAI, Meta AI, Cohere, Perplexity, Microsoft AI, Microsoft Research, Apple Machine Learning, Amazon Science, AWS Machine Learning, Hugging Face, BAIR Berkeley |
+| IA : outils et développement | Claude Blog, Anthropic Engineering, Ollama, Cursor, GitHub Blog IA |
+| IA : actualité et analyses | TechCrunch, The Verge, Ars Technica, Wired, MIT Technology Review, The Decoder, MarkTechPost, Simon Willison, Import AI, Latent Space, Interconnects, Last Week in AI, AI Snake Oil, Zvi Mowshowitz, Ahead of AI, Lil'Log, The Batch, Hacker News (filtré IA, 150 points minimum), LMI, ActuIA, Le Big Data, Next, Korben, Siècle Digital, Numerama |
+| IA : sécurité et risques | Anthropic Red Team, UK AI Security Institute, FAR.AI, OWASP GenAI Security, Embrace The Red, Trail of Bits, Wiz Research, arXiv cs.CR |
 
-La liste est dans `SOURCES` en haut de `cyber_watch.py`. Ajouter une source revient à ajouter une ligne. Une source ajoutée après le premier lancement est amorcée sans envoi : son contenu existant n'est pas poussé sur le canal, un message unique annonce les nouvelles sources, puis seules les nouveautés suivantes arrivent. Anthropic ne publie pas de flux RSS officiel, le flux utilisé est généré par un projet communautaire à partir de la page des actualités.
+La liste est dans `SOURCES` en haut de `cyber_watch.py`. Ajouter une source revient à ajouter une ligne. Une source ajoutée après le premier lancement est amorcée sans envoi : son contenu existant n'est pas poussé sur le canal, un message unique annonce les nouvelles sources, puis seules les nouveautés suivantes arrivent. Plusieurs éditeurs (Anthropic, xAI, Meta AI, Cohere, Perplexity, Ollama, Cursor, The Batch) ne publient pas de flux RSS officiel : les flux utilisés sont générés par le projet communautaire [Olshansk/rss-feeds](https://github.com/Olshansk/rss-feeds) et peuvent s'interrompre sans prévenir. Les sources généralistes (Next, Korben, Siècle Digital, Numerama, Trail of Bits, Wiz, arXiv cs.CR) sont filtrées par mots-clés (`SOURCE_FILTERS`) pour ne garder que les sujets IA.
 
 ## Mise en place
 

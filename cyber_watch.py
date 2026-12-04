@@ -61,8 +61,12 @@ CAT_CTI = "Menaces et CTI"
 CAT_OFFENSIVE = "Sécurité offensive et recherche"
 CAT_REG = "Réglementation et conformité"
 CAT_AI_LABS = "IA : annonces des éditeurs et recherche"
+CAT_AI_TOOLS = "IA : outils et développement"
 CAT_AI_NEWS = "IA : actualité et analyses"
-CATEGORY_ORDER = [CAT_OFFICIAL, CAT_NEWS, CAT_CTI, CAT_OFFENSIVE, CAT_REG, CAT_AI_LABS, CAT_AI_NEWS]
+CAT_AI_SEC = "IA : sécurité et risques"
+CATEGORY_ORDER = [CAT_OFFICIAL, CAT_NEWS, CAT_CTI, CAT_OFFENSIVE, CAT_REG,
+                  CAT_AI_LABS, CAT_AI_TOOLS, CAT_AI_NEWS, CAT_AI_SEC]
+AI_ALERT_CATEGORIES = (CAT_AI_LABS, CAT_AI_TOOLS)
 
 # (nom, url, langue, categorie, niveau) ; niveau "alert" = chaque nouvel element est une alerte
 SOURCES = [
@@ -114,6 +118,32 @@ SOURCES = [
     ("Mistral AI", "https://mistral.ai/rss.xml", "en", CAT_AI_LABS, "news"),
     ("Hugging Face", "https://huggingface.co/blog/feed.xml", "en", CAT_AI_LABS, "news"),
     ("BAIR Berkeley", "https://bair.berkeley.edu/blog/feed.xml", "en", CAT_AI_LABS, "news"),
+    ("Anthropic Research", "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_research.xml", "en", CAT_AI_LABS, "news"),
+    ("xAI", "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_xainews.xml", "en", CAT_AI_LABS, "news"),
+    ("Meta AI", "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_meta_ai.xml", "en", CAT_AI_LABS, "news"),
+    ("Cohere", "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_cohere.xml", "en", CAT_AI_LABS, "news"),
+    ("Perplexity", "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_perplexity_hub.xml", "en", CAT_AI_LABS, "news"),
+    ("Microsoft AI", "https://www.microsoft.com/en-us/ai/blog/feed/", "en", CAT_AI_LABS, "news"),
+    ("Microsoft Research", "https://www.microsoft.com/en-us/research/feed/", "en", CAT_AI_LABS, "news"),
+    ("Apple Machine Learning", "https://machinelearning.apple.com/rss.xml", "en", CAT_AI_LABS, "news"),
+    ("Amazon Science", "https://www.amazon.science/index.rss", "en", CAT_AI_LABS, "news"),
+    ("AWS Machine Learning", "https://aws.amazon.com/blogs/machine-learning/feed/", "en", CAT_AI_LABS, "news"),
+    # IA : outils et developpement
+    ("Claude Blog", "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_claude.xml", "en", CAT_AI_TOOLS, "news"),
+    ("Anthropic Engineering", "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_engineering.xml", "en", CAT_AI_TOOLS, "news"),
+    ("Ollama", "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_ollama.xml", "en", CAT_AI_TOOLS, "news"),
+    ("Cursor", "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_cursor.xml", "en", CAT_AI_TOOLS, "news"),
+    ("GitHub Blog IA", "https://github.blog/ai-and-ml/feed/", "en", CAT_AI_TOOLS, "news"),
+    # IA : securite et risques
+    ("Anthropic Red Team", "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_red.xml", "en", CAT_AI_SEC, "news"),
+    ("UK AI Security Institute", "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_aisi.xml", "en", CAT_AI_SEC, "news"),
+    ("FAR.AI", "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_far_ai.xml", "en", CAT_AI_SEC, "news"),
+    ("OWASP GenAI Security", "https://genai.owasp.org/feed/", "en", CAT_AI_SEC, "news"),
+    ("Embrace The Red", "https://embracethered.com/blog/index.xml", "en", CAT_AI_SEC, "news"),
+    ("Trail of Bits IA", "https://blog.trailofbits.com/feed/", "en", CAT_AI_SEC, "news"),
+    ("Wiz Research IA", "https://www.wiz.io/feed/rss.xml", "en", CAT_AI_SEC, "news"),
+    ("arXiv cs.CR IA", "https://rss.arxiv.org/rss/cs.CR", "en", CAT_AI_SEC, "news"),
+    ("EU AI Act", "https://artificialintelligenceact.eu/feed/", "en", CAT_REG, "news"),
     # IA : actualite et analyses
     ("TechCrunch IA", "https://techcrunch.com/category/artificial-intelligence/feed/", "en", CAT_AI_NEWS, "news"),
     ("The Verge IA", "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", "en", CAT_AI_NEWS, "news"),
@@ -123,10 +153,42 @@ SOURCES = [
     ("MarkTechPost", "https://www.marktechpost.com/feed/", "en", CAT_AI_NEWS, "news"),
     ("Simon Willison", "https://simonwillison.net/atom/everything/", "en", CAT_AI_NEWS, "news"),
     ("Import AI", "https://importai.substack.com/feed", "en", CAT_AI_NEWS, "news"),
-    ("OWASP GenAI Security", "https://genai.owasp.org/feed/", "en", CAT_AI_NEWS, "news"),
+    ("Latent Space", "https://www.latent.space/feed", "en", CAT_AI_NEWS, "news"),
+    ("Interconnects", "https://www.interconnects.ai/feed", "en", CAT_AI_NEWS, "news"),
+    ("Last Week in AI", "https://lastweekin.ai/feed", "en", CAT_AI_NEWS, "news"),
+    ("AI Snake Oil", "https://www.aisnakeoil.com/feed", "en", CAT_AI_NEWS, "news"),
+    ("Zvi Mowshowitz", "https://thezvi.substack.com/feed", "en", CAT_AI_NEWS, "news"),
+    ("Ahead of AI", "https://magazine.sebastianraschka.com/feed", "en", CAT_AI_NEWS, "news"),
+    ("Lil'Log", "https://lilianweng.github.io/index.xml", "en", CAT_AI_NEWS, "news"),
+    ("The Batch", "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_the_batch.xml", "en", CAT_AI_NEWS, "news"),
+    ("Wired IA", "https://www.wired.com/feed/tag/ai/latest/rss", "en", CAT_AI_NEWS, "news"),
+    ("Hacker News IA", "https://hnrss.org/newest?q=LLM+OR+OpenAI+OR+Anthropic+OR+Gemini+OR+Claude&points=150", "en", CAT_AI_NEWS, "news"),
+    ("Le Big Data", "https://www.lebigdata.fr/feed", "fr", CAT_AI_NEWS, "news"),
+    ("Next IA", "https://next.ink/feed/", "fr", CAT_AI_NEWS, "news"),
+    ("Korben IA", "https://korben.info/feed", "fr", CAT_AI_NEWS, "news"),
+    ("Siècle Digital IA", "https://siecledigital.fr/feed/", "fr", CAT_AI_NEWS, "news"),
+    ("Numerama IA", "https://www.numerama.com/tech/feed/", "fr", CAT_AI_NEWS, "news"),
     ("LMI Intelligence artificielle", "https://www.lemondeinformatique.fr/flux-rss/thematique/intelligence-artificielle/rss.xml", "fr", CAT_AI_NEWS, "news"),
     ("ActuIA", "https://www.actuia.com/feed/", "fr", CAT_AI_NEWS, "news"),
 ]
+
+# Sources generalistes : on ne garde que les elements qui parlent d'IA (titre + resume)
+_FR_AI = (r"\b(IA|intelligence artificielle|LLM|OpenAI|ChatGPT|Anthropic|Claude|Gemini|Mistral|Qwen|DeepSeek|"
+          r"Grok|Llama|Copilot|modèles? de langage|agents? (IA|autonomes?))\b")
+_EN_AI_SEC = (r"\b(AI|LLMs?|agentic|agents?|prompt injection|jailbreak\w*|MCP|machine learning|GPT|Claude|Gemini|"
+              r"Copilot|language models?|model context protocol)\b")
+SOURCE_FILTERS = {
+    "Next IA": re.compile(_FR_AI, re.IGNORECASE),
+    "Korben IA": re.compile(_FR_AI, re.IGNORECASE),
+    "Siècle Digital IA": re.compile(_FR_AI, re.IGNORECASE),
+    "Numerama IA": re.compile(_FR_AI, re.IGNORECASE),
+    "Trail of Bits IA": re.compile(_EN_AI_SEC, re.IGNORECASE),
+    "Wiz Research IA": re.compile(_EN_AI_SEC, re.IGNORECASE),
+    "arXiv cs.CR IA": re.compile(
+        r"\b(LLMs?|large language models?|language models?|prompt injection|jailbreak\w*|agentic|AI agents?|"
+        r"LLM agents?|backdoor\w*|data poisoning|model extraction|membership inference|guardrails?|red[- ]team\w*)\b",
+        re.IGNORECASE),
+}
 
 # Signaux critiques detectes dans le titre et le resume
 STRONG_RE = re.compile(
@@ -321,7 +383,10 @@ def fetch_source(source):
     except Exception as exc:  # noqa: BLE001
         return source, None, str(exc)[:120]
     items = []
+    keep = SOURCE_FILTERS.get(name)
     for entry in entries:
+        if keep and not keep.search(entry["title"] + " " + entry["summary"]):
+            continue
         items.append({
             "title": entry["title"], "link": entry["link"], "summary": entry["summary"],
             "date": entry["date"], "source": name, "category": category, "lang": lang,
@@ -371,7 +436,7 @@ def classify(item):
         return True, item["reason"]
     if item["tier"] == "alert":
         return True, "Alerte officielle"
-    if (item["category"] == CAT_AI_LABS and AI_RELEASE_RE.search(item["title"])
+    if (item["category"] in AI_ALERT_CATEGORIES and AI_RELEASE_RE.search(item["title"])
             and AI_OBJECT_RE.search(item["title"])):
         return True, "Nouveauté IA : annonce d'un éditeur"
     haystack = item["title"] + " " + item["summary"]
